@@ -91,7 +91,8 @@ export function fmtUsd(v: number | null | undefined, digits = 1) {
   if (v >= 1e3) return `$${(v / 1e3).toFixed(0)}K`
   if (v >= 1) return `$${v.toFixed(2)}`
   if (v === 0) return '$0'
-  return `$${v.toPrecision(3)}`
+  // Three significant digits without scientific notation: $0.0000000714, not $7.14e-8.
+  return `$${v.toFixed(Math.min(20, 2 - Math.floor(Math.log10(v))))}`
 }
 
 export function fmtPct(v: number | null | undefined) {
