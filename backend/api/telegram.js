@@ -1,6 +1,6 @@
 // Webhook for the Telegram bot @preflight_scanbot.
 // Env: TELEGRAM_BOT_TOKEN (from BotFather), TELEGRAM_WEBHOOK_SECRET (any long random string).
-// One-time setup, from a terminal that knows the secret:
+// One-time setup, with the webhook secret or the bot token:
 //   curl -X POST -H "x-telegram-bot-api-secret-token: $SECRET" "https://<host>/api/telegram?setup=1"
 import { timingSafeEqual } from 'node:crypto'
 import { isMintLike, resolveMint } from '../lib/resolve.js'
@@ -11,10 +11,10 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET
 const ok = () => new Response('ok')
 
-function sameSecret(got) {
-  if (!SECRET || !got) return false
-  const a = Buffer.from(String(got))
-  const b = Buffer.from(SECRET)
+function same(got, expected) {
+  if (!expected || !got) return false
+  const a = Buffer.from(String(got).trim())
+  const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
@@ -59,9 +59,15 @@ async function setup(host) {
 }
 
 export async function POST(request) {
-  if (!TOKEN || !sameSecret(request.headers.get('x-telegram-bot-api-secret-token'))) return new Response('forbidden', { status: 403 })
+  if (!TOKEN || !SECRET) return new Response('bot not configured', { status: 503 })
+  const auth = request.headers.get('x-telegram-bot-api-secret-token')
   const u = new URL(request.url)
-  if (u.searchParams.get('setup')) return setup(request.headers.get('host') || u.host)
+  // Setup accepts the webhook secret or the bot token itself: whoever holds the token can already reconfigure the bot.
+  if (u.searchParams.get('setup')) {
+    if (!same(auth, SECRET) && !same(auth, TOKEN)) return new Response('forbidden', { status: 403 })
+    return setup(request.headers.get('host') || u.host)
+  }
+  if (!same(auth, SECRET)) return new Response('forbidden', { status: 403 })
 
   const update = await request.json().catch(() => null)
   const msg = update?.message ?? update?.channel_post
