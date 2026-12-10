@@ -1,0 +1,98 @@
+// Webhook for the Telegram bot @preflight_scanbot.
+// Env: TELEGRAM_BOT_TOKEN (from BotFather), TELEGRAM_WEBHOOK_SECRET (any long random string).
+// One-time setup, from a terminal that knows the secret:
+//   curl -X POST -H "x-telegram-bot-api-secret-token: $SECRET" "https://<host>/api/telegram?setup=1"
+import { timingSafeEqual } from 'node:crypto'
+import { isMintLike, resolveMint } from '../lib/resolve.js'
+import { scanToken } from '../lib/scan.js'
+import { HELP, formatReport, reportButtons, routeMessage } from '../lib/telegram.js'
+
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN
+const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET
+const ok = () => new Response('ok')
+
+function sameSecret(got) {
+  if (!SECRET || !got) return false
+  const a = Buffer.from(String(got))
+  const b = Buffer.from(SECRET)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+async function tg(method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return r.json().catch(() => ({ ok: false }))
+}
+
+// Best effort, per warm instance: do not answer the same token twice in a row in one chat.
+const recent = new Map()
+function seenRecently(chatId, mint) {
+  const key = `${chatId}:${mint}`
+  const now = Date.now()
+  for (const [k, t] of recent) if (now - t > 10 * 60_000) recent.delete(k)
+  if (recent.has(key)) return true
+  recent.set(key, now)
+  return false
+}
+
+async function setup(host) {
+  const url = `https://${host}/api/telegram`
+  const results = await Promise.all([
+    tg('setWebhook', { url, secret_token: SECRET, allowed_updates: ['message', 'channel_post'], drop_pending_updates: true }),
+    tg('setMyCommands', {
+      commands: [
+        { command: 'scan', description: 'Scan a token: address, link or $TICKER' },
+        { command: 'help', description: 'What Preflight checks' },
+      ],
+    }),
+    tg('setMyDescription', {
+      description: 'Scan a Solana token before you buy it. Paste a contract address or a pump.fun, DEX Screener or Jupiter link and get a verdict in seconds. Data by CoinGecko.',
+    }),
+    tg('setMyShortDescription', { short_description: 'Scan a Solana token before you buy it. Data by CoinGecko.' }),
+  ])
+  return new Response(JSON.stringify({ webhook: url, results: results.map((r) => r.ok) }), {
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+export async function POST(request) {
+  if (!TOKEN || !sameSecret(request.headers.get('x-telegram-bot-api-secret-token'))) return new Response('forbidden', { status: 403 })
+  const u = new URL(request.url)
+  if (u.searchParams.get('setup')) return setup(request.headers.get('host') || u.host)
+
+  const update = await request.json().catch(() => null)
+  const msg = update?.message ?? update?.channel_post
+  if (!msg || msg.from?.is_bot) return ok()
+  const route = routeMessage(msg)
+  if (!route) return ok()
+
+  const chat_id = msg.chat.id
+  const reply = { chat_id, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true }, link_preview_options: { is_disabled: true }, parse_mode: 'HTML' }
+  try {
+    if (route.action === 'help') {
+      await tg('sendMessage', { ...reply, text: HELP })
+      return ok()
+    }
+    const r = await resolveMint(route.query.slice(0, 2000))
+    if (!r || !isMintLike(r.mint)) {
+      if (route.explicit) await tg('sendMessage', { ...reply, text: 'No Solana token found in that. Send a contract address, a link or $TICKER.' })
+      return ok()
+    }
+    if (!route.explicit && seenRecently(chat_id, r.mint)) return ok()
+    void tg('sendChatAction', { chat_id, action: 'typing' })
+    const report = await scanToken(r.mint, { chart: false })
+    if (!report) {
+      if (route.explicit) await tg('sendMessage', { ...reply, text: 'That address is not a token on Solana.' })
+      return ok()
+    }
+    await tg('sendMessage', { ...reply, text: formatReport(report), reply_markup: reportButtons(report) })
+  } catch (e) {
+    console.error('telegram scan failed', e?.message ?? e)
+    if (route.explicit) await tg('sendMessage', { ...reply, text: 'Scan failed, try again in a moment.' }).catch(() => {})
+  }
+  // Always 200: a non-200 makes Telegram retry the same update.
+  return ok()
+}

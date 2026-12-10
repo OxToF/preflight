@@ -7,7 +7,12 @@ createServer(async (req, res) => {
   const name = u.pathname.replace(/^\/api\//, '').replace(/[^a-z]/g, '')
   try {
     const mod = await import(`./api/${name}.js`)
-    const r = await mod.GET(new Request(u))
+    const handler = mod[req.method]
+    if (!handler) return res.writeHead(405).end('method not allowed')
+    const chunks = []
+    for await (const c of req) chunks.push(c)
+    const body = req.method === 'GET' ? undefined : Buffer.concat(chunks)
+    const r = await handler(new Request(u, { method: req.method, headers: req.headers, body }))
     res.writeHead(r.status, Object.fromEntries(r.headers))
     res.end(await r.text())
   } catch {

@@ -94,6 +94,17 @@ Point the app at it with `EXPO_PUBLIC_API_URL=http://<your LAN IP>:8787` in `.en
 
 Install the release APK and try it on an emulator with the [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet) (connect and sign work; a mainnet buy needs SOL).
 
+## Telegram bot: @preflight_scanbot
+
+The same verdict engine answers in Telegram groups, where most calls get shared: [t.me/preflight_scanbot](https://t.me/preflight_scanbot).
+
+- In a group, it replies to any message that contains a Solana token address or a pump.fun, DEX Screener, GeckoTerminal, Jupiter or CoinGecko link. Plain chat and bare $TICKERs never trigger it, and it does not repeat itself when the same token is posted again.
+- `/scan <address, link or $TICKER>`, or `/scan` in reply to a message, works anywhere. In a private chat, any text is scanned.
+- Each reply carries the verdict, the checks that matter, price, liquidity and age, the mint, and buttons to the chart and the Android app.
+- Token names come from whoever launched the token, so the bot defangs them before display: a name like `claim at evil.com` cannot become a link.
+
+For it to see addresses in a group without being called, turn privacy mode off in @BotFather (`/setprivacy`, Disable), then remove and re-add the bot to the group. The webhook lives in `backend/api/telegram.js` and checks Telegram's secret token header on every update.
+
 ## Honest limits
 
 - A verdict reads public data. A CLEAR token can still go to zero; a DANGER token can be legitimate. The app says so on every report.
@@ -107,10 +118,11 @@ Install the release APK and try it on an emulator with the [Mock MWA Wallet](htt
 src/features/scan/         Scan home, report, buy panel, Jupiter checks, API client
 src/app/(scan)/            Scan tab routes (home, report)
 src/app/+native-intent.tsx Routes Android share intents to the Scan screen
-backend/api/               scan, feed, health (Vercel functions)
+backend/api/               scan, feed, wallet, health, telegram (Vercel functions)
 backend/lib/verdict.js     The rules, pure and unit-tested
 backend/lib/resolve.js     Finds the token in shared text (links, pools, $tickers)
 backend/lib/cg.js          CoinGecko client: key, cache, retries
+backend/lib/telegram.js    When the bot answers, and how a verdict reads in Telegram
 ```
 
 Data provided by [CoinGecko](https://www.coingecko.com/en/api).
