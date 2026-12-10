@@ -33,7 +33,7 @@ Memecoins are bought on phones, seconds after a post. The moment of risk is when
 | Price action | 24 h change on the main pool | warning above +300 % or below -70 % |
 | Reputation | GeckoTerminal score, verified info, CoinGecko listing, socials | warning when the score is under 30 or there are no socials |
 
-Risk score: +40 per red flag, +12 per warning, -5 per good sign, clamped to 0–100. Any red flag gives **DANGER**, a score of 25 or more gives **CAUTION**, anything else **CLEAR** ("no red flags found", never "safe").
+Risk score: +40 per red flag, +12 per warning, -5 per good sign, clamped to 0–100. Any red flag gives **DANGER**, a score of 25 or more, or two warnings, gives **CAUTION**, anything else **CLEAR** ("no red flags found", never "safe").
 
 Issued assets (stablecoins, tokenized stocks, LSTs) keep mint, freeze and delegate controls on purpose. When a token is listed on CoinGecko, has verified info and over $500K of liquidity, those controls show as warnings with an "Issued asset: you trust the issuer, not the code" note instead of red flags. TSLAx shows that way; a fresh pump.fun clone with a mint authority does not.
 

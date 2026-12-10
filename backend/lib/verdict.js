@@ -3,7 +3,7 @@
 //
 // Each check is { id, level: 'critical' | 'warn' | 'good' | 'info', title, detail }.
 // Risk score 0-100: +40 per critical, +12 per warn, -5 per good, clamped.
-// Verdict: any critical -> 'danger'; else score >= 25 -> 'caution'; else 'clear'.
+// Verdict: any critical -> 'danger'; else score >= 25 or two warnings -> 'caution'; else 'clear'.
 
 const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
 
@@ -154,7 +154,8 @@ export function buildVerdict({ token, info, pools = [], mint, now = Date.now() }
 
   const weight = { critical: 40, warn: 12, good: -5, info: 0 }
   const score = Math.max(0, Math.min(100, checks.reduce((s, c) => s + weight[c.level], 0)))
-  const level = checks.some((c) => c.level === 'critical') ? 'danger' : score >= 25 ? 'caution' : 'clear'
+  const warns = checks.filter((c) => c.level === 'warn').length
+  const level = checks.some((c) => c.level === 'critical') ? 'danger' : score >= 25 || warns >= 2 ? 'caution' : 'clear'
   const order = { critical: 0, warn: 1, good: 2, info: 3 }
   checks.sort((x, y) => order[x.level] - order[y.level])
 

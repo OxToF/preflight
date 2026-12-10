@@ -54,3 +54,10 @@ test('a zero transfer fee with an authority is only a warning', () => {
     { extension: 'transferFeeConfig', state: { transferFeeConfigAuthority: 'A', newerTransferFee: { transferFeeBasisPoints: 0 }, olderTransferFee: { transferFeeBasisPoints: 0 } } }] } } })
   assert.ok(ids(v).includes('warn:transfer_fee_switch'))
 })
+
+test('two warnings make caution even when good signs pull the score down', () => {
+  const v = buildVerdict({ now, token: { total_reserve_in_usd: '2000000' }, info: { coingecko_coin_id: 'two', gt_verified: true, twitter_handle: 'x', mint_authority: 'no', freeze_authority: 'no' },
+    pools: [{ pool_created_at: ago(26), price_change_percentage: { h24: '604' } }], mint: null })
+  assert.ok(v.score < 25)
+  assert.equal(v.level, 'caution')
+})
