@@ -22,7 +22,7 @@ export async function getMintAccount(mint) {
 
 const n = (v) => (v === null || v === undefined ? null : Number(v))
 
-export async function scanToken(mint) {
+export async function scanToken(mint, { chart: withChart = true } = {}) {
   const [tok, info, acct] = await Promise.all([
     cgMaybe(`/onchain/networks/solana/tokens/${mint}?include=top_pools`, 60),
     cgMaybe(`/onchain/networks/solana/tokens/${mint}/info`, 300),
@@ -37,7 +37,7 @@ export async function scanToken(mint) {
 
   // Hourly candles of the main pool, priced in this token.
   let chart = []
-  if (pools[0]) {
+  if (withChart && pools[0]) {
     const o = await cgMaybe(`/onchain/networks/solana/pools/${pools[0].attributes.address}/ohlcv/hour?aggregate=1&limit=72&token=${mint}`, 300).catch(() => null)
     chart = (o?.data?.attributes?.ohlcv_list ?? []).map(([ts, , , , close]) => [ts * 1000, close]).sort((a, b) => a[0] - b[0])
   }
@@ -128,4 +128,47 @@ export async function getFeed() {
     return rows
   }
   return { trending: map(trend).slice(0, 15), fresh: map(fresh).slice(0, 15), source: { provider: 'CoinGecko', plan: cgPlan(), at: new Date().toISOString() } }
+}
+
+const PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', TOKEN_2022]
+
+async function rpc(method, params) {
+  const res = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
+  const body = await res.json()
+  if (body.error) throw new Error(body.error.message ?? 'RPC error')
+  return body.result
+}
+
+/** Every token a wallet holds, each with its verdict. Largest balances (in USD when known) first. */
+export async function scanWallet(owner, limit = 12) {
+  const lists = await Promise.all(PROGRAMS.map((programId) => rpc('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }])))
+  const amounts = new Map()
+  for (const acc of lists.flatMap((l) => l?.value ?? [])) {
+    const info = acc.account?.data?.parsed?.info
+    const ui = Number(info?.tokenAmount?.uiAmount ?? 0)
+    if (info?.mint && ui > 0) amounts.set(info.mint, (amounts.get(info.mint) ?? 0) + ui)
+  }
+  const mints = [...amounts.keys()].slice(0, 60)
+  if (!mints.length) return { owner, tokens: [], total: 0 }
+  // One call prices them all, so the scan budget goes to what the wallet is actually worth.
+  const priced = await cgMaybe(`/onchain/networks/solana/tokens/multi/${mints.slice(0, 30).join(',')}`, 60).catch(() => null)
+  const price = new Map((priced?.data ?? []).map((t) => [t.attributes.address, n(t.attributes.price_usd)]))
+  const ranked = mints
+    .map((m) => ({ mint: m, amount: amounts.get(m), valueUsd: price.get(m) != null ? price.get(m) * amounts.get(m) : null }))
+    .sort((a, b) => (b.valueUsd ?? -1) - (a.valueUsd ?? -1) || b.amount - a.amount)
+    .slice(0, limit)
+  const reports = await Promise.all(ranked.map((r) => scanToken(r.mint, { chart: false }).catch(() => null)))
+  const tokens = ranked.map((r, i) => {
+    const rep = reports[i]
+    return {
+      ...r,
+      name: rep?.name ?? 'Unknown token',
+      symbol: rep?.symbol ?? '',
+      image: rep?.image ?? null,
+      level: rep?.verdict.level ?? null,
+      score: rep?.verdict.score ?? null,
+      topFlag: rep?.verdict.checks.find((c) => c.level === 'critical' || c.level === 'warn')?.title ?? null,
+    }
+  })
+  return { owner, tokens, total: amounts.size, source: { provider: 'CoinGecko', plan: cgPlan(), at: new Date().toISOString() } }
 }

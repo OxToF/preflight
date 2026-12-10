@@ -106,3 +106,24 @@ export function fmtAge(h: number | null | undefined) {
   if (h < 24 * 365) return `${Math.round(h / 24)} days`
   return `${(h / 24 / 365).toFixed(1)} years`
 }
+
+export interface BagRow {
+  mint: string
+  amount: number
+  valueUsd: number | null
+  name: string
+  symbol: string
+  image: string | null
+  level: VerdictLevel | null
+  score: number | null
+  topFlag: string | null
+}
+
+export function useWalletBags(owner: string | undefined, enabled: boolean) {
+  return useQuery({
+    enabled: !!owner && enabled,
+    queryFn: () => getJson<{ tokens: BagRow[]; total: number }>(`/api/wallet?owner=${owner}`),
+    queryKey: ['bags', owner],
+    staleTime: 60_000,
+  })
+}

@@ -1,63 +1,108 @@
-# preflight
+# Preflight: scan a Solana token before you buy it
 
-This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
-[@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
-mobile wallet, read account state, and run example wallet actions.
+**Someone shills a token on X or Telegram. Share the post to Preflight and get a verdict in two seconds: DANGER, CAUTION or CLEAR, with the reasons in plain words. If it is clean, buy it in one tap with your Seeker wallet, through a swap Preflight checks before your wallet opens.**
 
-## Technologies
+Native Android app for Solana Seeker (Expo + React Native, from the official `expo-kit-wallet` template), built for the *Long Tail: Seeker Mobile Apps with CoinGecko Data* track (Superteam Earn × CoinGecko × Solana Mobile). The whole project was built from 10 December 2026.
 
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
-- [Expo](https://expo.dev)
-- [HeroUI Native](https://heroui.com/docs/native)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
+> APK: [Releases](../../releases/latest) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
 
-## Included wallet flows
+## Why a phone app
 
-- Connect and disconnect a mobile wallet.
-- Read the connected account balance and recent activity for the selected cluster.
-- Show the connected wallet's primary `.skr` domain and a "Seeker verified" badge when it holds a Seeker Genesis Token.
-- Sign a message with the connected account.
-- Sign a memo transaction.
-- Sign a Solana Sign-In payload.
-- Sign and submit a memo transaction after checking the connected account can pay the transaction fee.
+Memecoins are bought on phones, seconds after a post. The moment of risk is when you have a contract address in your clipboard and a wallet one tap away. Preflight lives exactly there:
 
-## Get started
+- **Share sheet:** share any X post, Telegram message, pump.fun / DEX Screener / GeckoTerminal / Jupiter / CoinGecko link, or a raw contract to Preflight. It finds the token and scans it.
+- **Clipboard:** copied a contract address in another app? Preflight offers to scan it when you switch back.
+- **Haptics:** you feel the verdict (error buzz for DANGER) before you read it.
+- **One-tap buy** through Mobile Wallet Adapter (Seed Vault on Seeker), with a hard gate on DANGER tokens.
+- **Share the verdict** back to the group chat, from the native share sheet.
 
-1. Install dependencies.
+## What it checks
 
-   ```bash
-   npm install
-   ```
+`backend/lib/verdict.js`, a pure function with unit tests. Each check is a red flag, a warning or a good sign, in plain words.
 
-2. Build and run the Android development client.
+| Check | Source | Red flag when |
+|---|---|---|
+| Mint authority | Mint account (RPC), CoinGecko `mint_authority` as fallback | still set: supply can be printed |
+| Freeze authority | Mint account, CoinGecko `freeze_authority` | still set: your tokens can be frozen |
+| Token-2022 traps | Mint account extensions | permanent delegate, transfer hook, non-transferable, default frozen, pausable, transfer fee ≥ 10 % (warning below) |
+| Honeypot | CoinGecko `is_honeypot`, plus 24h buys vs sells on the main pool | flagged, or ≥ 20 buys and 0 sells in 24 h |
+| Liquidity | CoinGecko `total_reserve_in_usd` | under $5K (warning under $50K) |
+| Age | `pool_created_at` of the top pools | warning under 72 h |
+| Holder concentration | CoinGecko holders distribution | top 10 ≥ 80 % (warning ≥ 50 %) |
+| Developer bag | CoinGecko `developer_holding_percentage` | ≥ 20 % (warning ≥ 5 %) |
+| Price action | 24 h change on the main pool | warning above +300 % or below -70 % |
+| Reputation | GeckoTerminal score, verified info, CoinGecko listing, socials | warning when the score is under 30 or there are no socials |
 
-   ```bash
-   npm run android
-   ```
+Risk score: +40 per red flag, +12 per warning, -5 per good sign, clamped to 0–100. Any red flag gives **DANGER**, a score of 25 or more gives **CAUTION**, anything else **CLEAR** ("no red flags found", never "safe").
 
-This template depends on native modules and `expo-dev-client`, so use a development build instead of Expo Go.
+Issued assets (stablecoins, tokenized stocks, LSTs) keep mint, freeze and delegate controls on purpose. When a token is listed on CoinGecko, has verified info and over $500K of liquidity, those controls show as warnings with an "Issued asset: you trust the issuer, not the code" note instead of red flags. TSLAx shows that way; a fresh pump.fun clone with a mint authority does not.
 
-You can start developing by editing the files inside the `src` directory. Expo Router routes live in `src/app`, and
-feature code lives in `src/features`.
+## How the CoinGecko API is used
 
-## Wallet and network notes
+The phone never holds the API key. The app calls a small backend (`backend/`, Vercel functions) that calls CoinGecko server-side, caches responses and shares in-flight requests.
 
-- Devnet and Testnet have default RPC URLs. Localhost and Mainnet are disabled until you add an RPC URL in
-  Settings > Cluster.
-- The `.skr` domain and Seeker Genesis Token lookups always read from mainnet through the public
-  `https://api.mainnet-beta.solana.com` RPC, whichever cluster is selected.
-- The app asks the selected mobile wallet to approve connection, message signing, sign-in, transaction signing, and
-  transaction submission requests.
-- The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
-  balance for the estimated fee before submitting.
+| Endpoint | Used for |
+|---|---|
+| `/onchain/networks/solana/tokens/{mint}?include=top_pools` | Price, FDV, market cap, total liquidity, 24h volume, and the token's top pools (age, buys and sells, price change) |
+| `/onchain/networks/solana/tokens/{mint}/info` | Mint and freeze authority flags, honeypot flag, holder count and distribution, developer holding, GeckoTerminal score, verified status, socials, CoinGecko id |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | 72-hour price line on the report |
+| `/onchain/networks/solana/pools/{pool}` | Turns a DEX Screener or GeckoTerminal pool link into the token it trades |
+| `/onchain/search/pools?network=solana` | Finds the token behind a `$TICKER` |
+| `/coins/{id}` (platforms) | Turns a CoinGecko coin link into its Solana mint |
+| `/onchain/networks/solana/trending_pools` · `/new_pools` | Home feed: "Trending on Solana" and "Just launched", with first-glance flags |
 
-## Learn more
+Data is attributed to CoinGecko on every screen that shows it. Without a key the backend uses CoinGecko's public on-chain API (GeckoTerminal), rate limited, for local development only.
 
-To learn more about developing your project with Expo, look at the following resources:
+## How Solana Mobile is used
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
-- [Solana Kit documentation](https://www.solanakit.com/): Learn how to use the JavaScript SDK for Solana.
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Wallet UI documentation](https://wallet-ui.dev/): Learn how to build wallet-enabled Solana apps on web and mobile.
+- **Template:** generated with `npx solana-mobile@latest create preflight --template expo-kit-wallet` (Expo, React Native, Solana Kit, Wallet UI).
+- **Mobile Wallet Adapter:** connect, and sign-and-send of the swap through `@wallet-ui/react-native-kit` (`signAndSendTransaction` with the RPC `minContextSlot`). On Seeker this is Seed Vault.
+- **Checked before signing** (`src/features/scan/data-access/jupiter.ts`): Jupiter builds a SOL → token swap. Before the wallet opens, Preflight decodes the transaction and refuses it unless the quote spends exactly the chosen SOL and buys the scanned mint, the fee payer is your wallet, it needs no other signer, and it only calls Jupiter, SPL Token, Token-2022, associated token accounts, compute budget and the system program. Program ids cannot come from lookup tables, so the static keys cover every instruction. The app then waits for on-chain confirmation and links the transaction on Solscan.
+- **Seeker identity:** the Wallet tab shows the wallet's `.skr` domain and a "Seeker verified" badge when it holds the Seeker Genesis Token.
+- **On-chain reads:** the backend reads the mint account (`getAccountInfo`, `jsonParsed`) for authorities and Token-2022 extensions.
+- **Network:** scans read mainnet. Buying needs the Mainnet cluster (the default); Devnet and Testnet stay selectable in Settings for the wallet tools.
+
+## Run it
+
+Requirements: Node 20+, JDK 17, Android SDK (see `npx solana-mobile doctor`).
+
+```bash
+git clone https://github.com/OxToF/preflight && cd preflight
+npm install
+cp .env.example .env        # optional: your own backend URL and RPC
+npm run android             # dev build on a device or emulator
+```
+
+Backend:
+
+```bash
+cd backend
+cp .env.example .env.local  # COINGECKO_API_KEY + COINGECKO_API_PLAN
+npm test                    # verdict rules and link parsing
+npm run dev                 # http://localhost:8787/api/scan?q=<mint or link>
+```
+
+Point the app at it with `EXPO_PUBLIC_API_URL=http://<your LAN IP>:8787` in `.env`. Deploy the backend by importing the repo in Vercel with `backend` as the root directory and the same variables.
+
+Install the release APK and try it on an emulator with the [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet) (connect and sign work; a mainnet buy needs SOL).
+
+## Honest limits
+
+- A verdict reads public data. A CLEAR token can still go to zero; a DANGER token can be legitimate. The app says so on every report.
+- Top-10 holder shares include liquidity pool accounts, so they overstate concentration for some tokens.
+- CoinGecko's honeypot flag is often "unknown" on Solana; the 24 h buys-versus-sells check is the fallback.
+- The release APK in this repo is for testing; a dApp Store release needs its own signing key.
+
+## Project layout
+
+```
+src/features/scan/         Scan home, report, buy panel, Jupiter checks, API client
+src/app/(scan)/            Scan tab routes (home, report)
+src/app/+native-intent.tsx Routes Android share intents to the Scan screen
+backend/api/               scan, feed, health (Vercel functions)
+backend/lib/verdict.js     The rules, pure and unit-tested
+backend/lib/resolve.js     Finds the token in shared text (links, pools, $tickers)
+backend/lib/cg.js          CoinGecko client: key, cache, retries
+```
+
+Data provided by [CoinGecko](https://www.coingecko.com/en/api).
