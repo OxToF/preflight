@@ -1,0 +1,16 @@
+// Local stand-in for Vercel: serves api/*.js on http://localhost:8787 (and on your LAN for a phone).
+import { createServer } from 'node:http'
+
+const port = Number(process.env.PORT || 8787)
+createServer(async (req, res) => {
+  const u = new URL(req.url, `http://${req.headers.host}`)
+  const name = u.pathname.replace(/^\/api\//, '').replace(/[^a-z]/g, '')
+  try {
+    const mod = await import(`./api/${name}.js`)
+    const r = await mod.GET(new Request(u))
+    res.writeHead(r.status, Object.fromEntries(r.headers))
+    res.end(await r.text())
+  } catch {
+    res.writeHead(404).end('not found')
+  }
+}).listen(port, '0.0.0.0', () => console.log(`preflight backend on :${port}`))

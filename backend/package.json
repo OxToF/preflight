@@ -1,0 +1,11 @@
+{
+  "name": "preflight-backend",
+  "private": true,
+  "type": "module",
+  "description": "CoinGecko proxy and verdict engine for the Preflight Android app. Keeps the API key off the phone.",
+  "scripts": {
+    "test": "node --test lib/*.test.mjs",
+    "dev": "node dev-server.js"
+  },
+  "engines": { "node": ">=20" }
+}
