@@ -4,7 +4,15 @@
 
 Native Android app for Solana Seeker (Expo + React Native, from the official `expo-kit-wallet` template), built for the *Long Tail: Seeker Mobile Apps with CoinGecko Data* track (Superteam Earn × CoinGecko × Solana Mobile). The whole project was built from 10 December 2026.
 
-> APK: [Releases](../../releases/latest) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
+> APK: [Releases](https://github.com/OxToF/preflight/releases/latest) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
+
+## Screenshots
+
+Real captures on a Solana Seeker, live data.
+
+| Home: trending and just launched | DANGER: a fake TRUMP 18 minutes old | CLEAR: WIF | Buy, checked before signing |
+|---|---|---|---|
+| ![Home](docs/home.png) | ![Danger](docs/danger.png) | ![Clear](docs/clear.png) | ![Buy](docs/buy.png) |
 
 ## Why a phone app
 
