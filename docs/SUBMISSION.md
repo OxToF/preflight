@@ -12,8 +12,9 @@ The buy is a SOL to token swap through Jupiter, signed with Mobile Wallet Adapte
 
 The phone never holds the CoinGecko key: a small backend calls the API and caches it. CoinGecko endpoints: /onchain/networks/solana/tokens/{mint} (with top_pools), /tokens/{mint}/info, /tokens/multi, /pools/{pool}, /pools/{pool}/ohlcv, /onchain/search/pools, /trending_pools, /new_pools, /coins/{id}.
 
-Repo: [X]
-APK: [X]
+Repo: https://github.com/OxToF/preflight
+APK: https://preflight-scan-xi.vercel.app (direct download: https://github.com/OxToF/preflight/releases/latest/download/preflight.apk)
+Telegram bot: https://t.me/preflight_scanbot
 Demo: [X]
 
 ## 3-minute demo script (on the Seeker or an emulator with the mock wallet)
@@ -34,7 +35,7 @@ Demo: [X]
 
 - [ ] CoinGecko key in the Vercel project `preflight-scan` (`COINGECKO_API_KEY`, `COINGECKO_API_PLAN=pro` for the Analyst key, `demo` for a Demo key), then redeploy
 - [ ] Public GitHub repo `OxToF/preflight`
-- [ ] Release APK attached to a GitHub release, linked from the README
+- [x] Release APK attached to a GitHub release, linked from the README
 - [ ] Tested on a device or emulator: share intent, scan, connect, buy (mainnet, small amount)
 - [ ] 2 to 4 screenshots in the README
 - [ ] Video of 3 minutes or less, showing the wallet flow

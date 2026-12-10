@@ -4,7 +4,7 @@
 
 Native Android app for Solana Seeker (Expo + React Native, from the official `expo-kit-wallet` template), built for the *Long Tail: Seeker Mobile Apps with CoinGecko Data* track (Superteam Earn × CoinGecko × Solana Mobile). The whole project was built from 10 December 2026.
 
-> APK: [Releases](https://github.com/OxToF/preflight/releases/latest) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
+> Download: [preflight-scan-xi.vercel.app](https://preflight-scan-xi.vercel.app) (APK) · Telegram: [@preflight_scanbot](https://t.me/preflight_scanbot) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
 
 ## Screenshots
 
