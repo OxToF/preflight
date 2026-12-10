@@ -109,3 +109,22 @@ export async function POST(request) {
   // Always 200: a non-200 makes Telegram retry the same update.
   return ok()
 }
+
+// GET /api/telegram: is the webhook wired? Public on purpose, shows no secret.
+export async function GET() {
+  if (!TOKEN) return new Response(JSON.stringify({ configured: false }), { headers: { 'content-type': 'application/json' } })
+  const [me, info] = await Promise.all([tg('getMe', {}), tg('getWebhookInfo', {})])
+  const w = info?.result ?? {}
+  return new Response(
+    JSON.stringify({
+      bot: me?.result?.username ?? null,
+      tokenAccepted: !!me?.ok,
+      webhook: w.url || null,
+      pending: w.pending_update_count ?? null,
+      lastError: w.last_error_message ?? null,
+      lastErrorAt: w.last_error_date ? new Date(w.last_error_date * 1000).toISOString() : null,
+      allowedUpdates: w.allowed_updates ?? null,
+    }),
+    { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } },
+  )
+}
