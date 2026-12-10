@@ -7,13 +7,16 @@ import { isMintLike, resolveMint } from '../lib/resolve.js'
 import { scanToken } from '../lib/scan.js'
 import { HELP, formatReport, reportButtons, routeMessage } from '../lib/telegram.js'
 
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN
-const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET
+// Values pasted into a dashboard often carry a stray newline, space or quotes.
+const clean = (v) => String(v ?? '').trim().replace(/^["']|["']$/g, '').replace(/^bot(?=\d+:)/, '').trim()
+const TOKEN = clean(process.env.TELEGRAM_BOT_TOKEN) || null
+const SECRET = clean(process.env.TELEGRAM_WEBHOOK_SECRET) || null
+const looksLikeToken = (v) => /^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(v)
 const ok = () => new Response('ok')
 
 function same(got, expected) {
   if (!expected || !got) return false
-  const a = Buffer.from(String(got).trim())
+  const a = Buffer.from(clean(got))
   const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)
 }
@@ -64,7 +67,11 @@ export async function POST(request) {
   const u = new URL(request.url)
   // Setup accepts the webhook secret or the bot token itself: whoever holds the token can already reconfigure the bot.
   if (u.searchParams.get('setup')) {
-    if (!same(auth, SECRET) && !same(auth, TOKEN)) return new Response('forbidden', { status: 403 })
+    if (!same(auth, SECRET) && !same(auth, TOKEN)) {
+      // Shapes only, never values: enough to tell which paste went wrong.
+      const hint = { sent: auth ? (looksLikeToken(clean(auth)) ? 'a bot token' : `${clean(auth).length} chars, not a bot token`) : 'nothing', storedTokenLooksValid: looksLikeToken(TOKEN) }
+      return new Response(`forbidden ${JSON.stringify(hint)}\n`, { status: 403 })
+    }
     return setup(request.headers.get('host') || u.host)
   }
   if (!same(auth, SECRET)) return new Response('forbidden', { status: 403 })
