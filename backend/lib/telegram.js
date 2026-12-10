@@ -2,7 +2,7 @@
 import { parseShared } from './resolve.js'
 
 export const BOT_USERNAME = (process.env.TELEGRAM_BOT_USERNAME || 'preflight_scanbot').replace(/^@/, '')
-export const APK_URL = 'https://github.com/OxToF/preflight/releases/latest'
+export const APK_URL = 'https://preflight-scan-xi.vercel.app/'
 
 const LEVEL = {
   danger: { emoji: '🔴', label: 'DANGER' },
@@ -109,5 +109,5 @@ export function formatReport(r) {
 export function reportButtons(r) {
   const row = [{ text: 'Chart', url: r.links?.geckoterminal ?? `https://www.geckoterminal.com/solana/tokens/${r.mint}` }]
   if (r.links?.coingecko) row.push({ text: 'CoinGecko', url: r.links.coingecko })
-  return { inline_keyboard: [row, [{ text: 'Get Preflight for Android', url: APK_URL }]] }
+  return { inline_keyboard: [row, [{ text: 'Get the Android app', url: APK_URL }]] }
 }

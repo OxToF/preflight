@@ -50,7 +50,7 @@ function Report({ r }: { r: ScanReport }) {
         .filter((c) => c.level === 'critical' || c.level === 'warn')
         .slice(0, 3)
         .map((c) => c.title)
-        .join('; ')}\n${r.mint}\nChecked with Preflight (data by CoinGecko): https://github.com/OxToF/preflight/releases/latest`,
+        .join('; ')}\n${r.mint}\nChecked with Preflight (data by CoinGecko): https://preflight-scan-xi.vercel.app`,
     })
 
   return (
