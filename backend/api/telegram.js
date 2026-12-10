@@ -41,10 +41,13 @@ function seenRecently(chatId, mint) {
   return false
 }
 
-async function setup(host) {
-  const url = `https://${host}/api/telegram`
+// Always the production alias, never the Host header: setup cannot be pointed anywhere else.
+const PROD_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || 'preflight-scan-xi.vercel.app'
+
+async function setup(_host, { dropPending = true } = {}) {
+  const url = `https://${PROD_HOST}/api/telegram`
   const results = await Promise.all([
-    tg('setWebhook', { url, secret_token: SECRET, allowed_updates: ['message', 'channel_post'], drop_pending_updates: true }),
+    tg('setWebhook', { url, secret_token: SECRET, allowed_updates: ['message', 'channel_post'], drop_pending_updates: dropPending }),
     tg('setMyCommands', {
       commands: [
         { command: 'scan', description: 'Scan a token: address, link or $TICKER' },
@@ -111,7 +114,9 @@ export async function POST(request) {
 }
 
 // GET /api/telegram: is the webhook wired? Public on purpose, shows no secret.
-export async function GET() {
+export async function GET(request) {
+  // ?connect=1 (re)registers our own webhook with our own secret: safe to leave open, it can only restore the right setting.
+  if (TOKEN && SECRET && new URL(request.url).searchParams.get('connect')) await setup(null, { dropPending: false })
   if (!TOKEN) return new Response(JSON.stringify({ configured: false }), { headers: { 'content-type': 'application/json' } })
   const [me, info] = await Promise.all([tg('getMe', {}), tg('getWebhookInfo', {})])
   const w = info?.result ?? {}
