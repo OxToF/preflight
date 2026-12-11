@@ -9,7 +9,7 @@ import {
 const JUP = 'https://lite-api.jup.ag/swap/v1'
 export const SOL_MINT = 'So11111111111111111111111111111111111111112'
 
-/** The only programs a SOL -> token swap built by Jupiter may call. */
+/** The only programs a SOL <-> token swap built by Jupiter may call. */
 export const ALLOWED_PROGRAMS = new Set([
   'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4', // Jupiter aggregator v6
   'ComputeBudget111111111111111111111111111111', // priority fee and compute limit
@@ -31,19 +31,45 @@ export interface JupQuote {
   [k: string]: unknown
 }
 
-export async function getQuote(outputMint: string, lamports: number, slippageBps = 100): Promise<JupQuote> {
-  const u = `${JUP}/quote?inputMint=${SOL_MINT}&outputMint=${outputMint}&amount=${lamports}&slippageBps=${slippageBps}&restrictIntermediateTokens=true`
+/** A swap in either direction: buy = SOL -> token, sell = token -> SOL. `amount` is in the input's base units. */
+export type Side = 'buy' | 'sell'
+export const legs = (side: Side, mint: string) =>
+  side === 'buy' ? { inputMint: SOL_MINT, outputMint: mint } : { inputMint: mint, outputMint: SOL_MINT }
+
+export async function getQuote(
+  side: Side,
+  mint: string,
+  amount: bigint | number,
+  slippageBps = 100,
+): Promise<JupQuote> {
+  const { inputMint, outputMint } = legs(side, mint)
+  const u = `${JUP}/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${String(amount)}&slippageBps=${slippageBps}&restrictIntermediateTokens=true`
   const res = await fetch(u)
   const body = await res.json().catch(() => ({}))
-  if (!res.ok || !body?.outAmount) throw new Error(body?.error ?? 'No route found for this token on Jupiter.')
+  if (!res.ok || !body?.outAmount) {
+    if (side === 'sell')
+      throw new Error(body?.error ?? 'No route to sell this token on Jupiter. Nobody may be able to buy it from you.')
+    throw new Error(body?.error ?? 'No route found for this token on Jupiter.')
+  }
   return body as JupQuote
 }
 
-/** Throws unless the quote is SOL -> outputMint for exactly `lamports`. */
-export function checkQuote(q: JupQuote, outputMint: string, lamports: number) {
-  if (q.inputMint !== SOL_MINT) throw new Error('Refused: the route does not spend SOL.')
-  if (q.outputMint !== outputMint) throw new Error('Refused: the route buys a different token than the one you scanned.')
-  if (String(q.inAmount) !== String(lamports)) throw new Error('Refused: the route spends a different amount.')
+/** Throws unless the quote swaps exactly `amount` of the right input into the right output. */
+export function checkQuote(q: JupQuote, side: Side, mint: string, amount: bigint | number) {
+  const { inputMint, outputMint } = legs(side, mint)
+  if (q.inputMint !== inputMint)
+    throw new Error(
+      side === 'buy'
+        ? 'Refused: the route does not spend SOL.'
+        : 'Refused: the route sells a different token than this one.',
+    )
+  if (q.outputMint !== outputMint)
+    throw new Error(
+      side === 'buy'
+        ? 'Refused: the route buys a different token than the one you scanned.'
+        : 'Refused: the route does not pay you in SOL.',
+    )
+  if (String(q.inAmount) !== String(amount)) throw new Error('Refused: the route spends a different amount.')
   if (q.swapMode && q.swapMode !== 'ExactIn') throw new Error('Refused: unexpected swap mode.')
 }
 
@@ -77,7 +103,8 @@ export function checkSwapTx(tx: Transaction, owner: string) {
   if (msg.header.numSignerAccounts !== 1) throw new Error('Refused: the transaction asks for another signer.')
   for (const ix of msg.instructions) {
     const pid = keys[ix.programAddressIndex]
-    if (!pid || !ALLOWED_PROGRAMS.has(pid)) throw new Error(`Refused: the transaction calls an unexpected program (${pid ?? 'unknown'}).`)
+    if (!pid || !ALLOWED_PROGRAMS.has(pid))
+      throw new Error(`Refused: the transaction calls an unexpected program (${pid ?? 'unknown'}).`)
   }
   return { programs: [...new Set(msg.instructions.map((ix) => keys[ix.programAddressIndex]))] }
 }
