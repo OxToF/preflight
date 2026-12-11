@@ -21,7 +21,7 @@ Memecoins are bought on phones, seconds after a post. The moment of risk is when
 - **Share sheet:** share any X post, Telegram message, pump.fun / DEX Screener / GeckoTerminal / Jupiter / CoinGecko link, or a raw contract to Preflight. It finds the token and scans it.
 - **Clipboard:** copied a contract address in another app? Preflight offers to scan it when you switch back.
 - **Haptics:** you feel the verdict (error buzz for DANGER) before you read it.
-- **One-tap buy** through Mobile Wallet Adapter (Seed Vault on Seeker), with a hard gate on DANGER tokens.
+- **One-tap buy and sell** through Mobile Wallet Adapter (Seed Vault on Seeker), with a hard gate on buying DANGER tokens. Selling back to SOL (25 %, 50 % or all) goes through the same pre-sign checks.
 - **Share the verdict** back to the group chat, from the native share sheet.
 
 ## What it checks

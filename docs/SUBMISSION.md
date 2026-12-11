@@ -4,7 +4,7 @@ Track: Long Tail: Seeker Mobile Apps with CoinGecko Data
 
 ## Submission text (paste as is, replace [X])
 
-Preflight is a native Android app for Seeker that scans a Solana token before you buy it. Memecoins are bought on phones, seconds after a post on X or Telegram. Preflight lives at that moment: share the post or link to Preflight from any app (or copy the contract and switch back), and in two seconds you get a verdict, DANGER, CAUTION or CLEAR, with the reasons in plain words. If it is clean, you buy it in one tap with your Seeker wallet.
+Preflight is a native Android app for Seeker that scans a Solana token before you buy it. Memecoins are bought on phones, seconds after a post on X or Telegram. Preflight lives at that moment: share the post or link to Preflight from any app (or copy the contract and switch back), and in two seconds you get a verdict, DANGER, CAUTION or CLEAR, with the reasons in plain words. If it is clean, you buy it in one tap with your Seeker wallet, and sell it back to SOL from the same screen.
 
 The verdict comes from CoinGecko's on-chain data and the mint account itself: mint and freeze authority, Token-2022 traps (permanent delegate, transfer hook, transfer fee, non-transferable, default frozen, pausable), CoinGecko's honeypot flag plus a "nobody sold in 24 hours" check, liquidity, pool age, top-10 and developer holdings, price action, GeckoTerminal score, verified info and CoinGecko listing. Issued assets like stablecoins and tokenized stocks show their issuer controls as warnings rather than red flags. Preflight understands raw mints, pump.fun, DEX Screener, GeckoTerminal, Jupiter and CoinGecko links, and $tickers.
 
