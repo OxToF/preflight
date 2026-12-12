@@ -36,6 +36,7 @@ export function routeMessage(msg, botUsername = BOT_USERNAME) {
     if (target && target.toLowerCase() !== botUsername.toLowerCase()) return null
     const c = name.toLowerCase()
     if (c === 'start' || c === 'help') return { action: 'help' }
+    if (c === 'chatid') return { action: 'chatid' }
     if (c === 'scan' || c === 'check') {
       const query = rest.trim() || String(msg?.reply_to_message?.text ?? msg?.reply_to_message?.caption ?? '').trim()
       return query ? { action: 'scan', query, explicit: true } : { action: 'help' }

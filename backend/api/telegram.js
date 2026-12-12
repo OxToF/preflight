@@ -89,6 +89,11 @@ export async function POST(request) {
   const chat_id = msg.chat.id
   const reply = { chat_id, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true }, link_preview_options: { is_disabled: true }, parse_mode: 'HTML' }
   try {
+    if (route.action === 'chatid') {
+      const c = msg.chat
+      await tg('sendMessage', { ...reply, text: `Chat id: <code>${c.id}</code>\nType: ${c.type}${c.username ? `\nPublic link: https://t.me/${c.username}` : '\nNo public link'}` })
+      return ok()
+    }
     if (route.action === 'help') {
       await tg('sendMessage', { ...reply, text: HELP })
       return ok()
