@@ -8,8 +8,8 @@ import { json } from './scan.js'
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 // The group: a public @username or a numeric id. Env wins, so the group can change without a release.
-export const GROUP = process.env.TELEGRAM_GROUP_CHAT || '@preflight_scan'
-export const GROUP_URL = process.env.TELEGRAM_GROUP_URL || `https://t.me/${String(GROUP).replace(/^@/, '')}`
+export const GROUP = process.env.TELEGRAM_GROUP_CHAT || '-1005933795796' // Preflight Scan, t.me/preflightscan
+export const GROUP_URL = process.env.TELEGRAM_GROUP_URL || 'https://t.me/preflightscan'
 
 // Best effort per warm instance: one post per token per 10 minutes (later taps reuse it), and a cap per caller.
 const posted = new Map()
