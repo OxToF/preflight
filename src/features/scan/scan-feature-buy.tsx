@@ -126,9 +126,9 @@ export function ScanFeatureBuy({ report }: { report: ScanReport }) {
       setStep({ signature, state: 'done' })
       void queryClient.invalidateQueries({ queryKey: ['holding'] })
       // Anonymous: the server checks the buy on-chain and posts no wallet and no amount.
-      if (side === 'buy' && announce && !danger) {
+      if (announce && (side === 'sell' || !danger)) {
         void fetch(`${API_URL}/api/trade`, {
-          body: JSON.stringify({ mint: report.mint, signature }),
+          body: JSON.stringify({ mint: report.mint, side, signature }),
           headers: { 'content-type': 'application/json' },
           method: 'POST',
         }).catch(() => {})
@@ -230,11 +230,12 @@ export function ScanFeatureBuy({ report }: { report: ScanReport }) {
               ? 'Before your wallet opens, Preflight checks that the swap spends exactly this SOL, buys this token, is paid by you alone and only calls Jupiter and token programs.'
               : 'Before your wallet opens, Preflight checks that the swap sells exactly this amount of this token, pays you in SOL, is paid by you alone and only calls Jupiter and token programs.'}
           </Text>
-          {side === 'buy' && !danger ? (
+          {side === 'sell' || !danger ? (
             <View className="flex-row items-center gap-3">
               <Switch onValueChange={setAnnounce} value={announce} />
               <Text className="flex-1 text-sm text-neutral-500">
-                Tell the Preflight group someone bought it (anonymous: no wallet, no amount)
+                Tell the Preflight group someone {side === 'buy' ? 'bought' : 'sold'} it (anonymous: no wallet, no
+                amount)
               </Text>
             </View>
           ) : null}

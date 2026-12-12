@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { JUPITER, readBuy } from './trade.js'
+import { JUPITER, readBuy, readTrade } from './trade.js'
 
 const ME = 'Me11111111111111111111111111111111111111111'
 const MINT = 'Mint1111111111111111111111111111111111111111'
@@ -51,4 +51,10 @@ test('Jupiter loaded from a lookup table still counts', () => {
     meta: { loadedAddresses: { writable: [], readonly: [JUPITER] } },
   })
   assert.equal(readBuy(t, MINT, at).ok, true)
+})
+
+test('a sell is read as a sell, never as a buy', () => {
+  const sell = tx({ meta: { preTokenBalances: [bal(500)], postTokenBalances: [bal(0)] } })
+  assert.deepEqual(readTrade(sell, MINT, 'sell', at), { ok: true, signer: ME })
+  assert.equal(readTrade(tx(), MINT, 'sell', at).reason, 'no sell of this token')
 })

@@ -12,7 +12,7 @@
       ],
       "package": "io.github.oxtof.preflight",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 5
+      "versionCode": 6
     },
     "experiments": {
       "reactCompiler": true,
@@ -63,6 +63,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.0.4"
+    "version": "1.0.5"
   }
 }
