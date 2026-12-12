@@ -18,6 +18,7 @@ export const HELP = [
   'In a group, I answer any message that contains a token address or link, and <code>/scan</code>.',
   '',
   'Mint and freeze authority, Token-2022 traps, liquidity, age, holders, sells, pumps and dumps. Data by CoinGecko.',
+  'Community group, where verdicts shared from the app land: https://t.me/preflightscan',
   `Android app for the Solana Seeker: ${APK_URL}`,
 ].join('\n')
 

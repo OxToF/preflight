@@ -4,7 +4,7 @@
 
 Native Android app for Solana Seeker (Expo + React Native, from the official `expo-kit-wallet` template), built for the *Long Tail: Seeker Mobile Apps with CoinGecko Data* track (Superteam Earn × CoinGecko × Solana Mobile). The whole project was built from 10 December 2026.
 
-> Download: [preflight-scan-xi.vercel.app](https://preflight-scan-xi.vercel.app) (APK) · Telegram: [@preflight_scanbot](https://t.me/preflight_scanbot) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
+> Download: [preflight-scan-xi.vercel.app](https://preflight-scan-xi.vercel.app) (APK) · Telegram: [Preflight Scan group](https://t.me/preflightscan) and [@preflight_scanbot](https://t.me/preflight_scanbot) · Backend (CoinGecko proxy): `https://preflight-scan-xi.vercel.app/api/health` · Demo video (3 min): `<link>`
 
 ## Screenshots
 
@@ -96,7 +96,9 @@ Install the release APK and try it on an emulator with the [Mock MWA Wallet](htt
 
 ## Telegram bot: @preflight_scanbot
 
-The same verdict engine answers in Telegram groups, where most calls get shared: [t.me/preflight_scanbot](https://t.me/preflight_scanbot).
+The same verdict engine answers in Telegram groups, where most calls get shared: [t.me/preflight_scanbot](https://t.me/preflight_scanbot). Its home is the community group [Preflight Scan](https://t.me/preflightscan).
+
+- **From the app, Share defaults to the group.** "Post to group" has the bot post the verdict to Preflight Scan (`backend/api/share.js`), then opens Telegram on that message; "Elsewhere…" is the usual Android share sheet. The app sends only the mint: the server scans it and writes the message, so nobody can post anything but a verdict, one per token per 10 minutes.
 
 - In a group, it replies to any message that contains a Solana token address or a pump.fun, DEX Screener, GeckoTerminal, Jupiter or CoinGecko link. Plain chat and bare $TICKERs never trigger it, and it does not repeat itself when the same token is posted again.
 - `/scan <address, link or $TICKER>`, or `/scan` in reply to a message, works anywhere. In a private chat, any text is scanned.

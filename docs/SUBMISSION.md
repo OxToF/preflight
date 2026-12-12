@@ -8,13 +8,13 @@ Preflight is a native Android app for Seeker that scans a Solana token before yo
 
 The verdict comes from CoinGecko's on-chain data and the mint account itself: mint and freeze authority, Token-2022 traps (permanent delegate, transfer hook, transfer fee, non-transferable, default frozen, pausable), CoinGecko's honeypot flag plus a "nobody sold in 24 hours" check, liquidity, pool age, top-10 and developer holdings, price action, GeckoTerminal score, verified info and CoinGecko listing. Issued assets like stablecoins and tokenized stocks show their issuer controls as warnings rather than red flags. Preflight understands raw mints, pump.fun, DEX Screener, GeckoTerminal, Jupiter and CoinGecko links, and $tickers.
 
-The buy is a SOL to token swap through Jupiter, signed with Mobile Wallet Adapter (Seed Vault on Seeker). Before the wallet opens, Preflight decodes the transaction and refuses it unless it spends exactly the SOL you chose, buys the scanned token, is paid and signed by you alone and calls only Jupiter and token programs. Price impact is shown, and a DANGER token needs an explicit "I accept I may lose everything" switch before the button unlocks. The Wallet tab shows your .skr domain and Seeker Genesis badge, and "Check my bags" scans every token you already hold. You feel the verdict through haptics and can share it back to the group chat.
+The buy is a SOL to token swap through Jupiter, signed with Mobile Wallet Adapter (Seed Vault on Seeker). Before the wallet opens, Preflight decodes the transaction and refuses it unless it spends exactly the SOL you chose, buys the scanned token, is paid and signed by you alone and calls only Jupiter and token programs. Price impact is shown, and a DANGER token needs an explicit "I accept I may lose everything" switch before the button unlocks. The Wallet tab shows your .skr domain and Seeker Genesis badge, and "Check my bags" scans every token you already hold. You feel the verdict through haptics, and Share posts it straight to the Preflight Scan Telegram group (or anywhere else).
 
 The phone never holds the CoinGecko key: a small backend calls the API and caches it. CoinGecko endpoints: /onchain/networks/solana/tokens/{mint} (with top_pools), /tokens/{mint}/info, /tokens/multi, /pools/{pool}, /pools/{pool}/ohlcv, /onchain/search/pools, /trending_pools, /new_pools, /coins/{id}.
 
 Repo: https://github.com/OxToF/preflight
 APK: https://preflight-scan-xi.vercel.app (direct download: https://github.com/OxToF/preflight/releases/latest/download/preflight.apk)
-Telegram bot: https://t.me/preflight_scanbot
+Telegram: community group https://t.me/preflightscan and bot https://t.me/preflight_scanbot
 Demo: [X]
 
 ## 3-minute demo script (on the Seeker or an emulator with the mock wallet)
