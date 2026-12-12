@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
-import type { ScanReport } from '@/features/scan/data-access/api'
+import { API_URL, type ScanReport } from '@/features/scan/data-access/api'
 import { buildSwap, checkQuote, checkSwapTx, getQuote, type Side } from '@/features/scan/data-access/jupiter'
 import { formatError } from '@/features/wallet/util/format-error'
 
@@ -27,6 +27,7 @@ export function ScanFeatureBuy({ report }: { report: ScanReport }) {
   const [sol, setSol] = useState(0.05)
   const [share, setShare] = useState(100)
   const [ack, setAck] = useState(false)
+  const [announce, setAnnounce] = useState(true)
   const [step, setStep] = useState<Step>({ state: 'idle' })
   const lamports = Math.round(sol * 1e9)
   const danger = report.verdict.level === 'danger'
@@ -124,6 +125,14 @@ export function ScanFeatureBuy({ report }: { report: ScanReport }) {
       }
       setStep({ signature, state: 'done' })
       void queryClient.invalidateQueries({ queryKey: ['holding'] })
+      // Anonymous: the server checks the buy on-chain and posts no wallet and no amount.
+      if (side === 'buy' && announce && !danger) {
+        void fetch(`${API_URL}/api/trade`, {
+          body: JSON.stringify({ mint: report.mint, signature }),
+          headers: { 'content-type': 'application/json' },
+          method: 'POST',
+        }).catch(() => {})
+      }
     } catch (e) {
       setStep({ message: formatError(e), state: 'error' })
     }
@@ -221,6 +230,14 @@ export function ScanFeatureBuy({ report }: { report: ScanReport }) {
               ? 'Before your wallet opens, Preflight checks that the swap spends exactly this SOL, buys this token, is paid by you alone and only calls Jupiter and token programs.'
               : 'Before your wallet opens, Preflight checks that the swap sells exactly this amount of this token, pays you in SOL, is paid by you alone and only calls Jupiter and token programs.'}
           </Text>
+          {side === 'buy' && !danger ? (
+            <View className="flex-row items-center gap-3">
+              <Switch onValueChange={setAnnounce} value={announce} />
+              <Text className="flex-1 text-sm text-neutral-500">
+                Tell the Preflight group someone bought it (anonymous: no wallet, no amount)
+              </Text>
+            </View>
+          ) : null}
           {danger && side === 'buy' ? (
             <View className="flex-row items-center gap-3 rounded-xl bg-red-500/10 p-3">
               <Switch onValueChange={setAck} value={ack} />

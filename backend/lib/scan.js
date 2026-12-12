@@ -132,7 +132,7 @@ export async function getFeed() {
 
 const PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', TOKEN_2022]
 
-async function rpc(method, params) {
+export async function rpc(method, params) {
   const res = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
   const body = await res.json()
   if (body.error) throw new Error(body.error.message ?? 'RPC error')
