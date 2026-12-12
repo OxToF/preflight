@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
 import * as WebBrowser from 'expo-web-browser'
-import { useEffect } from 'react'
-import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Alert, Linking, Pressable, Share, Text, View } from 'react-native'
 
-import { type ScanReport, fmtAge, fmtPct, fmtUsd, useScan } from '@/features/scan/data-access/api'
+import { API_URL, type ScanReport, fmtAge, fmtPct, fmtUsd, useScan } from '@/features/scan/data-access/api'
 import { ScanFeatureBuy } from '@/features/scan/scan-feature-buy'
 import { ScanUiAttribution } from '@/features/scan/ui/scan-ui-attribution'
 import { ScanUiSparkline } from '@/features/scan/ui/scan-ui-sparkline'
@@ -18,7 +18,11 @@ export function ScanFeatureReport({ q }: { q: string }) {
   // Feel the verdict before reading it.
   useEffect(() => {
     if (!data) return
-    const type = { caution: Haptics.NotificationFeedbackType.Warning, clear: Haptics.NotificationFeedbackType.Success, danger: Haptics.NotificationFeedbackType.Error }[data.verdict.level]
+    const type = {
+      caution: Haptics.NotificationFeedbackType.Warning,
+      clear: Haptics.NotificationFeedbackType.Success,
+      danger: Haptics.NotificationFeedbackType.Error,
+    }[data.verdict.level]
     void Haptics.notificationAsync(type)
   }, [data])
 
@@ -33,7 +37,9 @@ export function ScanFeatureReport({ q }: { q: string }) {
     return (
       <ShellUiPage centered>
         <Ionicons color="#EF4444" name="help-circle" size={48} style={{ alignSelf: 'center' }} />
-        <Text className="text-center text-base text-black dark:text-white">{(error as Error)?.message ?? 'Nothing found.'}</Text>
+        <Text className="text-center text-base text-black dark:text-white">
+          {(error as Error)?.message ?? 'Nothing found.'}
+        </Text>
         <Pressable className="self-center rounded-xl bg-[#208AEF] px-5 py-3" onPress={() => void refetch()}>
           <Text className="font-semibold text-white">Try again</Text>
         </Pressable>
@@ -44,7 +50,42 @@ export function ScanFeatureReport({ q }: { q: string }) {
 
 function Report({ r }: { r: ScanReport }) {
   const color = VERDICT_COLOR[r.verdict.level]
+  const [posting, setPosting] = useState(false)
+
+  // Default: the bot posts this verdict to the Preflight Telegram group, then Telegram opens on that message.
+  async function postToGroup() {
+    setPosting(true)
+    try {
+      const res = await fetch(`${API_URL}/api/share`, {
+        body: JSON.stringify({ mint: r.mint }),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok || !body?.url) throw new Error(body?.error ?? 'Could not post to the group right now.')
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      await Linking.openURL(body.url)
+    } catch (e) {
+      Alert.alert('Not posted', e instanceof Error ? e.message : String(e))
+    } finally {
+      setPosting(false)
+    }
+  }
+
+  // Android lays the three buttons out as neutral, negative, positive: the group post is the positive, right-hand one.
   const share = () =>
+    Alert.alert(
+      'Share this verdict',
+      'Post it to the Preflight group on Telegram, where the community checks tokens together, or send it anywhere.',
+      [
+        { style: 'cancel', text: 'Cancel' },
+        { onPress: () => shareElsewhere(), text: 'Elsewhere…' },
+        { onPress: () => void postToGroup(), text: 'Post to group' },
+      ],
+      { cancelable: true },
+    )
+
+  const shareElsewhere = () =>
     void Share.share({
       message: `${r.symbol || r.name} on Solana: ${r.verdict.level.toUpperCase()} (risk ${r.verdict.score}/100). ${r.verdict.checks
         .filter((c) => c.level === 'critical' || c.level === 'warn')
@@ -62,11 +103,12 @@ function Report({ r }: { r: ScanReport }) {
             {r.name}
           </Text>
           <Text className="text-sm text-neutral-500" numberOfLines={1}>
-            {r.symbol} · {r.mint.slice(0, 4)}…{r.mint.slice(-4)} · {r.program === 'spl-token-2022' ? 'Token-2022' : 'SPL token'}
+            {r.symbol} · {r.mint.slice(0, 4)}…{r.mint.slice(-4)} ·{' '}
+            {r.program === 'spl-token-2022' ? 'Token-2022' : 'SPL token'}
           </Text>
         </View>
-        <Pressable accessibilityLabel="Share verdict" accessibilityRole="button" onPress={share}>
-          <Ionicons color="#208AEF" name="share-social" size={26} />
+        <Pressable accessibilityLabel="Share verdict" accessibilityRole="button" disabled={posting} onPress={share}>
+          {posting ? <ActivityIndicator /> : <Ionicons color="#208AEF" name="share-social" size={26} />}
         </Pressable>
       </View>
 
@@ -127,7 +169,11 @@ function Report({ r }: { r: ScanReport }) {
         ]
           .filter(([, u]) => !!u && /^https:\/\//.test(u!))
           .map(([label, u]) => (
-            <Pressable className="rounded-full border border-neutral-300 px-3 py-1.5 dark:border-neutral-700" key={label} onPress={() => void WebBrowser.openBrowserAsync(u!)}>
+            <Pressable
+              className="rounded-full border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
+              key={label}
+              onPress={() => void WebBrowser.openBrowserAsync(u!)}
+            >
               <Text className="text-sm text-black dark:text-white">{label}</Text>
             </Pressable>
           ))}
