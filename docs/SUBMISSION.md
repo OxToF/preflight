@@ -2,7 +2,7 @@
 
 Track: Long Tail: Seeker Mobile Apps with CoinGecko Data
 
-## Submission text (paste as is, replace [X])
+## Submission text (paste as is)
 
 Preflight is a native Android app for Seeker that scans a Solana token before you buy it. Memecoins are bought on phones, seconds after a post on X or Telegram. Preflight lives at that moment: share the post or link to Preflight from any app (or copy the contract and switch back), and in two seconds you get a verdict, DANGER, CAUTION or CLEAR, with the reasons in plain words. If it is clean, you buy it in one tap with your Seeker wallet, and sell it back to SOL from the same screen.
 
@@ -15,7 +15,7 @@ The phone never holds the CoinGecko key: a small backend calls the API and cache
 Repo: https://github.com/OxToF/preflight
 APK: https://preflight-scan-xi.vercel.app (direct download: https://github.com/OxToF/preflight/releases/latest/download/preflight.apk)
 Telegram: community group https://t.me/preflightscan and bot https://t.me/preflight_scanbot
-Demo: [X]
+Demo: https://youtube.com/shorts/C2yIBlXaUx4
 
 ## 3-minute demo script (on the Seeker or an emulator with the mock wallet)
 
@@ -33,9 +33,9 @@ Demo: [X]
 
 ## Checklist
 
-- [ ] CoinGecko key in the Vercel project `preflight-scan` (`COINGECKO_API_KEY`, `COINGECKO_API_PLAN=pro` for the Analyst key, `demo` for a Demo key), then redeploy
-- [ ] Public GitHub repo `OxToF/preflight`
+- [x] CoinGecko key in the Vercel project `preflight-scan` (`COINGECKO_API_KEY`, `COINGECKO_API_PLAN=pro` for the Analyst key, `demo` for a Demo key), then redeploy
+- [x] Public GitHub repo `OxToF/preflight`
 - [x] Release APK attached to a GitHub release, linked from the README
-- [ ] Tested on a device or emulator: share intent, scan, connect, buy (mainnet, small amount)
-- [ ] 2 to 4 screenshots in the README
-- [ ] Video of 3 minutes or less, showing the wallet flow
+- [x] Tested on a device or emulator: share intent, scan, connect, buy (mainnet, small amount)
+- [x] 2 to 4 screenshots in the README
+- [x] Video of 3 minutes or less, showing the wallet flow
