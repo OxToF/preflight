@@ -82,6 +82,7 @@ export async function POST(request) {
   const update = await request.json().catch(() => null)
   const msg = update?.message ?? update?.channel_post
   if (!msg || msg.from?.is_bot) return ok()
+  if (msg.chat?.type !== 'private') console.log('tg-chat', JSON.stringify({ id: msg.chat.id, type: msg.chat.type, title: msg.chat.title, username: msg.chat.username ?? null }))
   const route = routeMessage(msg)
   if (!route) return ok()
 
