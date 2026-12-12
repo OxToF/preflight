@@ -11,8 +11,7 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 export const GROUP = process.env.TELEGRAM_GROUP_CHAT || '-1005933795796' // Preflight Scan, t.me/preflightscan
 export const GROUP_URL = process.env.TELEGRAM_GROUP_URL || 'https://t.me/preflightscan'
 
-// Best effort per warm instance: one post per token per 10 minutes (later taps reuse it), and a cap per caller.
-const posted = new Map()
+// Best effort per warm instance: at most 5 posts per caller per 10 minutes.
 const callers = new Map()
 const TEN_MIN = 10 * 60_000
 
@@ -36,8 +35,8 @@ export async function POST(request) {
   const mint = String(body?.mint ?? '')
   if (!isMintLike(mint)) return json({ error: 'Not a Solana token address.' }, 400)
 
-  const prev = posted.get(mint)
-  if (prev && Date.now() - prev.at < TEN_MIN) return json({ url: prev.url, group: GROUP_URL, reused: true })
+  // A deliberate share is always posted: reusing an earlier message broke once that message was deleted.
+  // The per-caller cap below is what keeps the group from being flooded.
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   if (limited(ip)) return json({ error: 'Too many posts for now, try again in a few minutes.' }, 429)
 
@@ -60,7 +59,6 @@ export async function POST(request) {
       return json({ error: 'Could not post to the group right now.' }, 502)
     }
     const url = messageUrl(r.result.chat, r.result.message_id)
-    posted.set(mint, { at: Date.now(), url })
     return json({ url, group: GROUP_URL })
   } catch (e) {
     console.error('share failed', e?.message ?? e)
