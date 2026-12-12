@@ -44,7 +44,10 @@ export async function POST(request) {
 
   try {
     const buy = readBuy(await getTx(signature), mint, { now })
-    if (!buy.ok) return json({ announced: false, reason: buy.reason })
+    if (!buy.ok) {
+      if (buy.reason === 'not found') seenSigs.delete(signature) // not indexed yet: allow a retry
+      return json({ announced: false, reason: buy.reason })
+    }
     const r = await scanToken(mint, { chart: false })
     if (!r) return json({ announced: false, reason: 'not a token' })
     if (r.verdict.level === 'danger') return json({ announced: false, reason: 'danger tokens are not announced' })
