@@ -50,7 +50,7 @@ export function routeMessage(msg, botUsername = BOT_USERNAME) {
     return query ? { action: 'scan', query, explicit: true } : { action: 'help' }
   }
   const p = parseShared(text)
-  if (p && (p.kind === 'address' || p.kind === 'coin')) return { action: 'scan', query: text, explicit: false }
+  if (p && (p.kind === 'address' || p.kind === 'coin' || p.kind === 'dexscreener')) return { action: 'scan', query: text, explicit: false }
   return null
 }
 

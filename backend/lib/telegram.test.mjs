@@ -39,3 +39,8 @@ test('token names cannot become links or mentions', () => {
   assert.match(out, /18 min old/)
   assert.equal(fmtUsd(2400000), '$2.4M')
 })
+
+test('groups: a lowercased DEX Screener link triggers a scan', () => {
+  const t = 'https://dexscreener.com/solana/28jr6yjiwtdfxleqnqygznccyhroucacvqxat5ghpump'
+  assert.equal(routeMessage({ text: t, chat: { type: 'supergroup', id: -1 }, message_id: 1 }).action, 'scan')
+})
